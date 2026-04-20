@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Shape Puzzle | 形状拼图</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+  body {
+    background: linear-gradient(145deg, #eef2fa 0%, #d9e4f5 100%);
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  }
+  .game {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.5);
+    border-radius: 48px;
+    padding: 20px 20px 30px;
+    backdrop-filter: blur(2px);
+    box-shadow: 0 20px 35px rgba(0,0,0,0.1);
+  }
+  .title {
+    text-align: center;
+    font-size: 2.2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #1565C0, #0D47A1);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    text-shadow: 2px 2px 8px rgba(0,0,0,0.05);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+  .question {
+    text-align: center;
+    font-size: 1.7rem;
+    font-weight: 600;
+    background: white;
+    padding: 14px 20px;
+    border-radius: 80px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+    border: 1px solid rgba(66,165,245,0.4);
+    color: #0b3b5f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .question-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    background: #eef2ff;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .question-icon svg {
+    width: 32px;
+    height: 32px;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.2));
+  }
+  .question-text {
+    background: #f0f7ff;
+    padding: 6px 20px;
+    border-radius: 48px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-size: 1.4rem;
+  }
+  .finished {
+    background: #e0f2fe;
+    border: 2px solid #38bdf8;
+    border-radius: 28px;
+    padding: 12px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    overflow-x: auto;
+    min-height: 110px;
+    box-shadow: inset 0 1px 2px #0000, 0 4px 8px rgba(0,0,0,0.05);
+  }
+  .finished span {
+    font-weight: 600;
+    color: #0369a1;
+    background: #ffffffaa;
+    padding: 6px 14px;
+    border-radius: 40px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .finished .done {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    animation: fly 0.5s cubic-bezier(0.34, 1.2, 0.64, 1);
+  }
+  @keyframes fly {
+    0% { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+    60% { transform: scale(1.08); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .workspace {
+    height: 380px;
+    background: #fef9e6;
+    background-image: radial-gradient(circle at 10px 10px, #cfdfed 1.2px, transparent 1px);
+    background-size: 24px 24px;
+    border: 3px dashed #3b82f6;
+    border-radius: 32px;
+    margin-bottom: 25px;
+    position: relative;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.05), 0 8px 20px rgba(0,0,0,0.1);
+    transition: all 0.2s;
+    overflow: hidden;
+  }
+  .pieces {
+    background: #ffffffdd;
+    backdrop-filter: blur(4px);
+    border-radius: 48px;
+    padding: 18px 16px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    min-height: 170px;
+    border: 1px solid #cbdff2;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+    transition: pointer-events 0.2s;
+  }
+  .p {
+    width: 92px;
+    height: 92px;
+    cursor: grab;
+    transition: transform 0.1s ease, filter 0.2s;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.2));
+  }
+  .p:active {
+    cursor: grabbing;
+  }
+  .p:hover {
+    transform: scale(1.02);
+    filter: drop-shadow(4px 6px 10px rgba(0,0,0,0.25));
+  }
+  .great {
+    position: fixed;
+    top: 25%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #2e7d32;
+    color: white;
+    padding: 16px 32px;
+    border-radius: 60px;
+    font-size: 2rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    z-index: 2000;
+    display: none;
+    box-shadow: 0 12px 25px rgba(0,0,0,0.3);
+    border: 2px solid #ffd966;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    background-color: #2b7a2ecc;
+    animation: bouncePop 0.4s ease-out;
+  }
+  @keyframes bouncePop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7);}
+    70% { transform: translate(-50%, -50%) scale(1.08);}
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1);}
+  }
+  .workspace .p {
+    position: absolute;
+    cursor: default;
+    filter: drop-shadow(2px 3px 4px rgba(0,0,0,0.2));
+    pointer-events: none;
+  }
+  .pieces.disabled {
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  .reset-btn-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .reset-btn {
+    background: linear-gradient(135deg, #ffb347, #ff8c1a);
+    border: none;
+    color: white;
+    font-size: 1.3rem;
+    font-weight: bold;
+    padding: 12px 32px;
+    border-radius: 60px;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.2);
+    transition: transform 0.1s, box-shadow 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    letter-spacing: 2px;
+  }
+  .reset-btn:hover {
+    transform: scale(1.02);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    background: linear-gradient(135deg, #ffa047, #ff7a00);
+  }
+  .reset-btn:active {
+    transform: scale(0.98);
+  }
+  .victory-area {
+    text-align: center;
+    padding: 20px;
+  }
+  .victory-message {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: #2c5f2d;
+    background: #ffefc0;
+    display: inline-block;
+    padding: 12px 28px;
+    border-radius: 60px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 650px) {
+    .game { padding: 12px; }
+    .title { font-size: 1.8rem; }
+    .question { font-size: 1.2rem; gap: 6px; }
+    .question-icon { width: 34px; height: 34px; }
+    .question-icon svg { width: 26px; height: 26px; }
+    .question-text { font-size: 1rem; padding: 4px 12px; }
+    .p { width: 75px; height: 75px; }
+    .workspace { height: 340px; }
+    .reset-btn { font-size: 1rem; padding: 8px 24px; }
+    .victory-message { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <div class="title">✨ Shape Puzzle Master ✨</div>
+  <div class="question" id="q"></div>
+
+  <div class="finished" id="finished">
+    <span>🏆 Completed Shapes</span>
+  </div>
+  <div class="workspace" id="work"></div>
+  <div class="pieces" id="pieces"></div>
+  <div class="reset-btn-container" id="resetBtnContainer" style="display: none;">
+    <button class="reset-btn" id="resetGameBtn">🔄 Play Again 🔄</button>
+  </div>
+  <div class="great" id="great">🎉 Perfect! 🎉</div>
+</div>
+
+<script>
+  // ---------- 形状库 ----------
+  // 正方形: 左右两半 (边长60)
+  // 长方形: 超长横条，宽度80（占满画布），高度20，左右分割为两个细长条 (每个宽40高20)
+  // 视觉上长度是正方形的1.33倍，且非常修长，与正方形区分明显
+  const allShapes = [
+    { 
+      name: "circle",   
+      color: "#FF5252", 
+      parts: ["M40,0 H40 V80 A40,40 0 0,0 40,0 z", "M40,0 H40 V80 A40,40 0 0,1 40,0 z"], 
+      full: "M40,40 m-40,0 a40,40 0 1,1 80,0 a40,40 0 1,1-80,0" 
+    },
+    { 
+      name: "square",   
+      color: "#4CAF50", 
+      parts: ["M10,10 h30 v60 H10 Z", "M40,10 h30 v60 H40 Z"],   // 左右拼合
+      full: "M10,10 h60 v60 H10 Z" 
+    },
+    { 
+      name: "triangle", 
+      color: "#FFC107", 
+      parts: ["M0,80L40,0L40,80z", "M40,80L80,80L40,0z"], 
+      full: "M40,0L80,80L0,80z" 
+    },
+    { 
+      name: "heart",    
+      color: "#E91E63", 
+      parts: ["M40,80C-10,20 20,0 40,30z", "M40,80C90,20 60,0 40,30z"], 
+      full: "M40,80C-10,20 20,0 40,30C60,0 90,20 40,80" 
+    },
+    { 
+      name: "star",     
+      color: "#FF9800", 
+      parts: ["M40,0L55,30L80,30L60,50L70,80L40,65z", "M40,0L25,30L0,30L20,50L10,80L40,65z"], 
+      full: "M40,0L55,30L80,30L60,50L70,80L40,65L10,80L20,50L0,30L25,30z" 
+    },
+    { 
+      name: "diamond",  
+      color: "#9C27B0", 
+      parts: ["M20,40 L40,10 L60,40 Z", "M20,40 L40,70 L60,40 Z"], 
+      full: "M20,40 L40,10 L60,40 L40,70 Z" 
+    },
+    { 
+      // 长方形: 横向超长条，宽度80，高度20，分割为左右两个横着的细长条 (每个宽40高20)
+      // 这样拼出的完整长方形长度为80，高度20，视觉上比正方形(60x60)更修长，区分度极高
+      name: "rectangle",
+      color: "#2196F3", 
+      parts: ["M0,30 h40 v20 H0 Z", "M40,30 h40 v20 H40 Z"],   // 左右分割
+      full: "M0,30 h80 v20 H0 Z" 
+    }
+  ];
+
+  // 游戏状态
+  let remainingShapes = [];
+  let currentShape = null;
+  let placedCount = 0;
+  let usedPartsIds = [];
+  let isTransitioning = false;
+  
+  // DOM 元素
+  const questionEl = document.getElementById('q');
+  const workspaceDiv = document.getElementById('work');
+  const piecesContainer = document.getElementById('pieces');
+  const finishedContainer = document.getElementById('finished');
+  const greatMsg = document.getElementById('great');
+  const resetBtnContainer = document.getElementById('resetBtnContainer');
+  const resetBtn = document.getElementById('resetGameBtn');
+
+  // ========= 辅助函数 =========
+  function capitalizeFirst(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+
+  // 根据形状名称获取迷你SVG图标 (用于题目装饰)
+  function getShapeIconSVG(shapeName, size = 28) {
+    const colorMap = {
+      circle: "#FF5252", square: "#4CAF50", triangle: "#FFC107", 
+      heart: "#E91E63", star: "#FF9800", diamond: "#9C27B0", rectangle: "#2196F3"
+    };
+    const fillColor = colorMap[shapeName] || "#42A5F5";
+    const shapeData = allShapes.find(s => s.name === shapeName);
+    if (!shapeData) return `<svg width="${size}" height="${size}" viewBox="0 0 80 80"><circle cx="40" cy="40" r="30" fill="#ccc"/></svg>`;
+    let pathD = shapeData.full;
+    if (shapeName === 'heart') pathD = "M40,80C-10,20 20,0 40,30C60,0 90,20 40,80";
+    if (shapeName === 'star') pathD = "M40,0L55,30L80,30L60,50L70,80L40,65L10,80L20,50L0,30L25,30z";
+    return `<svg width="${size}" height="${size}" viewBox="0 0 80 80"><path fill="${fillColor}" d="${pathD}" stroke="#2c3e50" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  }
+
+  // 更新题目区域 (英文: Can you make a [Shape]?  + 前后图标)
+  function updateQuestionUI() {
+    if (!currentShape) return;
+    const displayName = capitalizeFirst(currentShape.name);
+    const leftIcon = getShapeIconSVG(currentShape.name, 36);
+    const rightIcon = getShapeIconSVG(currentShape.name, 36);
+    questionEl.innerHTML = `
+      <div class="question-icon">${leftIcon}</div>
+      <div class="question-text">✨ Can you make a ${displayName}? ✨</div>
+      <div class="question-icon">${rightIcon}</div>
+    `;
+  }
+
+  function clearWorkspace() {
+    workspaceDiv.innerHTML = '';
+  }
+
+  // 随机选择未完成的形状 (清空工作区 + 重置放置计数)
+  function pickRandomShape() {
+    if (remainingShapes.length === 0) {
+      showVictoryScreen();
+      return;
+    }
+    const randomIndex = Math.floor(Math.random() * remainingShapes.length);
+    currentShape = { ...remainingShapes[randomIndex] };
+    placedCount = 0;
+    clearWorkspace();
+    updateQuestionUI();
+  }
+
+  // 显示胜利界面
+  function showVictoryScreen() {
+    questionEl.innerHTML = `<div class="question-text">🏆 Amazing! You nailed all shapes! 🏆</div>`;
+    piecesContainer.innerHTML = '<div style="text-align:center;padding:30px;"><div class="victory-message">🎉 Perfect Collection 🎉</div></div>';
+    piecesContainer.classList.add('disabled');
+    resetBtnContainer.style.display = 'flex';
+    clearWorkspace();
+    isTransitioning = false;
+  }
+
+  // 重置整个游戏（再来一轮）
+  function resetGame() {
+    if (isTransitioning) return;
+    isTransitioning = false;
+    remainingShapes = allShapes.map(shape => ({
+      name: shape.name,
+      color: shape.color,
+      parts: [...shape.parts],
+      full: shape.full
+    }));
+    usedPartsIds = [];
+    placedCount = 0;
+    currentShape = null;
+    finishedContainer.innerHTML = '<span>🏆 Completed Shapes</span>';
+    clearWorkspace();
+    resetBtnContainer.style.display = 'none';
+    piecesContainer.classList.remove('disabled');
+    if (remainingShapes.length) {
+      pickRandomShape();
+      refreshPieces();
+    } else {
+      questionEl.innerHTML = `<div class="question-text">✨ Let's play ✨</div>`;
+    }
+  }
+
+  // 刷新碎片面板
+  function refreshPieces() {
+    if (isTransitioning) return;
+    piecesContainer.innerHTML = '';
+    const availablePieces = [];
+    for (let shape of remainingShapes) {
+      for (let idx = 0; idx < shape.parts.length; idx++) {
+        const partPath = shape.parts[idx];
+        const partId = `${shape.name}_${idx}`;
+        if (!usedPartsIds.includes(partId)) {
+          availablePieces.push({
+            shapeName: shape.name,
+            partPath: partPath,
+            color: shape.color,
+            id: partId,
+            partIndex: idx
+          });
+        }
+      }
+    }
+    // 随机打乱
+    for (let i = availablePieces.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [availablePieces[i], availablePieces[j]] = [availablePieces[j], availablePieces[i]];
+    }
+    availablePieces.forEach(piece => {
+      const pieceDiv = createPieceElement(piece.shapeName, piece.partPath, piece.color, piece.id);
+      piecesContainer.appendChild(pieceDiv);
+    });
+    if (availablePieces.length === 0 && remainingShapes.length > 0) {
+      usedPartsIds = [];
+      refreshPieces();
+    }
+  }
+
+  function createPieceElement(shapeName, pathD, color, partId) {
+    const div = document.createElement('div');
+    div.className = 'p';
+    div.setAttribute('data-shape', shapeName);
+    div.setAttribute('data-partid', partId);
+    div.setAttribute('data-path', pathD);
+    div.setAttribute('data-color', color);
+    div.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 80 80" style="display:block"><path fill="${color}" d="${pathD}" stroke="#2c3e50" stroke-width="0.9" stroke-linejoin="round"/></svg>`;
+    addDragEvents(div);
+    return div;
+  }
+
+  // 拖拽逻辑
+  function addDragEvents(elem) {
+    elem.addEventListener('mousedown', onDragStart);
+    elem.addEventListener('touchstart', onDragStart, { passive: false });
+  }
+
+  function onDragStart(e) {
+    if (isTransitioning) {
+      e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    const originalElem = this;
+    const shapeName = originalElem.getAttribute('data-shape');
+    const partId = originalElem.getAttribute('data-partid');
+    const pathData = originalElem.getAttribute('data-path');
+    const color = originalElem.getAttribute('data-color');
+    
+    const clone = originalElem.cloneNode(true);
+    clone.style.position = 'fixed';
+    clone.style.width = '92px';
+    clone.style.height = '92px';
+    clone.style.zIndex = '10000';
+    clone.style.pointerEvents = 'none';
+    clone.style.left = '0px';
+    clone.style.top = '0px';
+    clone.style.transition = 'none';
+    clone.style.opacity = '0.9';
+    clone.style.filter = 'drop-shadow(0 8px 12px rgba(0,0,0,0.3))';
+    document.body.appendChild(clone);
+    
+    let startX, startY;
+    let currentX = 0, currentY = 0;
+    if (e.type === 'mousedown') {
+      startX = e.clientX;
+      startY = e.clientY;
+    } else {
+      const touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+    }
+    clone.style.left = `${startX - 46}px`;
+    clone.style.top = `${startY - 46}px`;
+    
+    function onMove(moveEvent) {
+      let moveX, moveY;
+      if (moveEvent.type === 'mousemove') {
+        moveX = moveEvent.clientX;
+        moveY = moveEvent.clientY;
+      } else {
+        if (moveEvent.touches.length) {
+          moveX = moveEvent.touches[0].clientX;
+          moveY = moveEvent.touches[0].clientY;
+        } else return;
+      }
+      clone.style.left = `${moveX - 46}px`;
+      clone.style.top = `${moveY - 46}px`;
+      currentX = moveX;
+      currentY = moveY;
+    }
+    
+    function onEnd(endEvent) {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onEnd);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onEnd);
+      document.removeEventListener('touchcancel', onEnd);
+      
+      let endX, endY;
+      if (endEvent.type === 'mouseup') {
+        endX = endEvent.clientX;
+        endY = endEvent.clientY;
+      } else {
+        if (endEvent.changedTouches && endEvent.changedTouches.length) {
+          endX = endEvent.changedTouches[0].clientX;
+          endY = endEvent.changedTouches[0].clientY;
+        } else {
+          endX = currentX;
+          endY = currentY;
+        }
+      }
+      
+      const workRect = workspaceDiv.getBoundingClientRect();
+      const isInside = (endX >= workRect.left && endX <= workRect.right && endY >= workRect.top && endY <= workRect.bottom);
+      let isValid = false;
+      if (!isTransitioning && isInside && shapeName === currentShape?.name) {
+        if (!usedPartsIds.includes(partId)) {
+          isValid = true;
+        }
+      }
+      
+      if (isValid) {
+        if (originalElem && originalElem.parentNode) originalElem.remove();
+        usedPartsIds.push(partId);
+        const placedPiece = document.createElement('div');
+        placedPiece.className = 'p';
+        placedPiece.style.position = 'absolute';
+        const offsetX = endX - workRect.left - 46;
+        const offsetY = endY - workRect.top - 46;
+        const maxLeft = workRect.width - 92;
+        const maxTop = workRect.height - 92;
+        let finalLeft = Math.min(Math.max(offsetX, 0), maxLeft);
+        let finalTop = Math.min(Math.max(offsetY, 0), maxTop);
+        placedPiece.style.left = `${finalLeft}px`;
+        placedPiece.style.top = `${finalTop}px`;
+        placedPiece.style.width = '92px';
+        placedPiece.style.height = '92px';
+        placedPiece.style.cursor = 'default';
+        placedPiece.style.pointerEvents = 'none';
+        placedPiece.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 80 80"><path fill="${color}" d="${pathData}" stroke="#2c3e50" stroke-width="1"/></svg>`;
+        workspaceDiv.appendChild(placedPiece);
+        placedCount++;
+        if (placedCount === currentShape.parts.length) {
+          completeCurrentShape();
+        } else {
+          refreshPieces();
+        }
+      } else {
+        if (isInside && shapeName !== currentShape?.name && !isTransitioning && currentShape) {
+          const tip = document.createElement('div');
+          tip.textContent = `❌ That's not a piece of ${capitalizeFirst(currentShape.name)}`;
+          tip.style.position = 'fixed';
+          tip.style.bottom = '30px';
+          tip.style.left = '50%';
+          tip.style.transform = 'translateX(-50%)';
+          tip.style.backgroundColor = '#ff6b6b';
+          tip.style.color = 'white';
+          tip.style.padding = '6px 18px';
+          tip.style.borderRadius = '40px';
+          tip.style.fontSize = '14px';
+          tip.style.zIndex = '9999';
+          tip.style.opacity = '0.95';
+          tip.style.whiteSpace = 'nowrap';
+          document.body.appendChild(tip);
+          setTimeout(() => tip.remove(), 900);
+        }
+      }
+      if (clone && clone.parentNode) clone.remove();
+    }
+    
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onEnd);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onEnd);
+    document.addEventListener('touchcancel', onEnd);
+  }
+  
+  // 完成当前形状
+  function completeCurrentShape() {
+    if (isTransitioning) return;
+    isTransitioning = true;
+    piecesContainer.classList.add('disabled');
+    
+    workspaceDiv.innerHTML = '';
+    const fullSvg = document.createElement('div');
+    fullSvg.style.position = 'absolute';
+    fullSvg.style.left = '50%';
+    fullSvg.style.top = '50%';
+    fullSvg.style.transform = 'translate(-50%, -50%)';
+    fullSvg.style.width = '140px';
+    fullSvg.style.height = '140px';
+    fullSvg.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.2))';
+    fullSvg.style.animation = 'fly 0.4s ease-out';
+    fullSvg.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 80 80"><path fill="${currentShape.color}" d="${currentShape.full}" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+    workspaceDiv.appendChild(fullSvg);
+    
+    greatMsg.style.display = 'block';
+    setTimeout(() => { greatMsg.style.display = 'none'; }, 1100);
+    
+    const completedIcon = document.createElement('div');
+    completedIcon.className = 'done';
+    completedIcon.style.width = '80px';
+    completedIcon.style.height = '80px';
+    completedIcon.innerHTML = `<svg width="80" height="80" viewBox="0 0 80 80"><path fill="${currentShape.color}" d="${currentShape.full}" stroke="#2c3e50" stroke-width="0.8"/></svg>`;
+    finishedContainer.appendChild(completedIcon);
+    finishedContainer.scrollLeft = finishedContainer.scrollWidth;
+    
+    const shapeIndex = remainingShapes.findIndex(s => s.name === currentShape.name);
+    if (shapeIndex !== -1) remainingShapes.splice(shapeIndex, 1);
+    
+    setTimeout(() => {
+      clearWorkspace();
+      if (remainingShapes.length === 0) {
+        showVictoryScreen();
+        piecesContainer.classList.remove('disabled');
+        isTransitioning = false;
+        return;
+      }
+      placedCount = 0;
+      pickRandomShape();
+      refreshPieces();
+      piecesContainer.classList.remove('disabled');
+      isTransitioning = false;
+    }, 1200);
+  }
+  
+  // 初始化游戏
+  function initGame() {
+    remainingShapes = allShapes.map(shape => ({
+      name: shape.name,
+      color: shape.color,
+      parts: [...shape.parts],
+      full: shape.full
+    }));
+    usedPartsIds = [];
+    placedCount = 0;
+    isTransitioning = false;
+    piecesContainer.classList.remove('disabled');
+    finishedContainer.innerHTML = '<span>🏆 Completed Shapes</span>';
+    clearWorkspace();
+    resetBtnContainer.style.display = 'none';
+    if (remainingShapes.length) {
+      pickRandomShape();
+      refreshPieces();
+    } else {
+      questionEl.innerHTML = `<div class="question-text">✨ Ready? ✨</div>`;
+    }
+  }
+  
+  resetBtn.addEventListener('click', () => {
+    resetGame();
+  });
+  
+  initGame();
+</script>
+</body>
+</html>
